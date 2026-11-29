@@ -1,121 +1,231 @@
-import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
-import Modal from '../components/Modal.jsx'
-import { leer, guardar } from '../utils/storage.js'
-import { formatoCLP } from '../utils/validaciones.js'
+import React, { useEffect, useState } from 'react';
+import {
+  actualizarProducto,
+  crearProducto,
+  eliminarProducto,
+  listarCategorias,
+  listarProductos,
+} from '../api/catalogoApi';
 
-const CLAVE = 'huertohogar_productos'
-const iniciales = [
-  { codigo: 'FR001', nombre: 'Manzanas Fuji', categoria: 'Frutas', descripcion: '', precio: 1200, stock: 150, stockCritico: 20 },
-  { codigo: 'VR001', nombre: 'Zanahorias Orgánicas', categoria: 'Verduras', descripcion: '', precio: 900, stock: 15, stockCritico: 20 },
-  { codigo: 'PO001', nombre: 'Miel Orgánica Muestra', categoria: 'Orgánicos', descripcion: '', precio: 0, stock: 50, stockCritico: 10 },
-]
-const vacio = { codigo: '', nombre: '', categoria: '', descripcion: '', precio: 0, stock: 0, stockCritico: 0 }
+const FORM_INICIAL = {
+  codigo: '',
+  nombre: '',
+  descripcion: '',
+  precio: '',
+  unidad: 'kilo',
+  stock: '0',
+  stockCritico: '5',
+  imagenUrl: '/img/manzana.jpg',
+  categoriaId: '1',
+};
 
 export default function AdminProductos() {
-  const [lista, setLista] = useState(() => leer(CLAVE, iniciales))
-  const [form, setForm] = useState(vacio)
-  const [editando, setEditando] = useState(null) // índice o null
-  const [abierto, setAbierto] = useState(false)
+  const [productos, setProductos] = useState([]);
+  const [categorias, setCategorias] = useState([]);
+  const [form, setForm] = useState(FORM_INICIAL);
+  const [editandoId, setEditandoId] = useState(null);
+  const [mensaje, setMensaje] = useState('');
+  const [error, setError] = useState('');
 
-  useEffect(() => guardar(CLAVE, lista), [lista])
-
-  const hayCritico = lista.some((p) => p.stock <= p.stockCritico)
-  const set = (c) => (e) => setForm({ ...form, [c]: e.target.value })
-
-  const nuevo = () => { setForm(vacio); setEditando(null); setAbierto(true) }
-  const editar = (i) => { setForm(lista[i]); setEditando(i); setAbierto(true) }
-  const eliminar = (i) => { if (confirm('¿Eliminar este producto?')) setLista(lista.filter((_, k) => k !== i)) }
-
-  const enviar = (e) => {
-    e.preventDefault()
-    const p = { ...form, precio: Number(form.precio), stock: Number(form.stock), stockCritico: Number(form.stockCritico) }
-    setLista(editando === null ? [...lista, p] : lista.map((x, k) => (k === editando ? p : x)))
-    setAbierto(false)
+  async function recargar() {
+    setError('');
+    try {
+      const [prods, cats] = await Promise.all([listarProductos(), listarCategorias()]);
+      setProductos(prods);
+      setCategorias(cats);
+      if (cats.length > 0 && !editandoId) {
+        setForm((prev) => ({ ...prev, categoriaId: String(prev.categoriaId || cats[0].id) }));
+      }
+    } catch (err) {
+      setError(err.message || 'Error al cargar productos');
+    }
   }
 
+  useEffect(() => {
+    recargar();
+  }, []);
+
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    setForm((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setMensaje('');
+    setError('');
+    const payload = {
+      codigo: form.codigo.trim(),
+      nombre: form.nombre.trim(),
+      descripcion: form.descripcion.trim(),
+      precio: Number(form.precio),
+      unidad: form.unidad.trim() || 'unidad',
+      stock: Number(form.stock),
+      stockCritico: Number(form.stockCritico),
+      imagenUrl: form.imagenUrl.trim(),
+      categoriaId: Number(form.categoriaId),
+    };
+    const token = localStorage.getItem('token') || '';
+    try {
+      if (editandoId) {
+        await actualizarProducto(editandoId, payload, token);
+        setMensaje('Producto actualizado correctamente.');
+      } else {
+        await crearProducto(payload, token);
+        setMensaje('Producto creado correctamente.');
+      }
+      setForm(FORM_INICIAL);
+      setEditandoId(null);
+      await recargar();
+    } catch (err) {
+      setError(err.message || 'No se pudo guardar el producto');
+    }
+  };
+
+  const handleEditar = (prod) => {
+    setEditandoId(prod.id);
+    setForm({
+      codigo: prod.codigo || '',
+      nombre: prod.nombre || '',
+      descripcion: prod.descripcion || '',
+      precio: String(prod.precio ?? ''),
+      unidad: prod.unidad || 'kilo',
+      stock: String(prod.stock ?? 0),
+      stockCritico: String(prod.stockCritico ?? 0),
+      imagenUrl: prod.imagenUrl || '/img/manzana.jpg',
+      categoriaId: String(prod.categoriaId || 1),
+    });
+  };
+
+  const handleEliminar = async (id) => {
+    setMensaje('');
+    setError('');
+    const token = localStorage.getItem('token') || '';
+    try {
+      await eliminarProducto(id, token);
+      setMensaje('Producto eliminado.');
+      await recargar();
+    } catch (err) {
+      setError(err.message || 'No se pudo eliminar el producto');
+    }
+  };
+
   return (
-    <div className="container py-5">
-      <Link to="/admin" className="text-success text-decoration-none small">← Dashboard</Link>
-      <div className="d-flex justify-content-between flex-wrap align-items-center pt-3 pb-2 mb-3 border-bottom">
-        <h1 className="h2">Gestión de Productos</h1>
-        <button className="btn btn-success" onClick={nuevo}>+ Agregar Nuevo Producto</button>
-      </div>
+    <section className="admin-productos">
+      <h2>Administración de Productos</h2>
+      {mensaje && <p className="mensaje-exito">{mensaje}</p>}
+      {error && <p className="error-mensaje">{error}</p>}
 
-      {hayCritico && (
-        <div className="alert alert-warning d-flex align-items-center">
-          <span className="fs-4 me-2">⚠️</span>
-          <div><strong>Atención:</strong> Hay productos con stock igual o inferior al stock crítico.</div>
-        </div>
-      )}
+      <form onSubmit={handleSubmit} className="form-producto">
+        <input
+          name="codigo"
+          placeholder="Código (ej. FR010)"
+          value={form.codigo}
+          onChange={handleChange}
+          required
+        />
+        <input
+          name="nombre"
+          placeholder="Nombre del producto"
+          value={form.nombre}
+          onChange={handleChange}
+          required
+        />
+        <input
+          name="precio"
+          type="number"
+          min="1"
+          placeholder="Precio"
+          value={form.precio}
+          onChange={handleChange}
+          required
+        />
+        <input
+          name="unidad"
+          placeholder="Unidad (kilo, litro...)"
+          value={form.unidad}
+          onChange={handleChange}
+        />
+        <input
+          name="stock"
+          type="number"
+          min="0"
+          placeholder="Stock"
+          value={form.stock}
+          onChange={handleChange}
+          required
+        />
+        <input
+          name="stockCritico"
+          type="number"
+          min="0"
+          placeholder="Stock crítico"
+          value={form.stockCritico}
+          onChange={handleChange}
+          required
+        />
+        <select name="categoriaId" value={form.categoriaId} onChange={handleChange}>
+          {categorias.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.nombre}
+            </option>
+          ))}
+        </select>
+        <input
+          name="descripcion"
+          placeholder="Descripción"
+          value={form.descripcion}
+          onChange={handleChange}
+        />
+        <button type="submit">{editandoId ? 'Guardar cambios' : 'Crear producto'}</button>
+        {editandoId && (
+          <button
+            type="button"
+            onClick={() => {
+              setEditandoId(null);
+              setForm(FORM_INICIAL);
+            }}
+          >
+            Cancelar
+          </button>
+        )}
+      </form>
 
-      <div className="table-responsive">
-        <table className="table table-striped table-hover align-middle">
-          <thead className="table-dark">
-            <tr><th>Código</th><th>Nombre</th><th>Categoría</th><th>Precio</th><th>Stock</th><th>Acciones</th></tr>
-          </thead>
-          <tbody>
-            {lista.map((p, i) => (
-              <tr key={p.codigo} className={p.stock <= p.stockCritico ? 'table-danger' : ''}>
-                <td>{p.codigo}</td>
-                <td>{p.nombre}</td>
-                <td>{p.categoria}</td>
-                <td>{p.precio === 0 ? <span className="badge bg-success">FREE</span> : formatoCLP(p.precio)}</td>
-                <td>{p.stock}</td>
-                <td>
-                  <button className="btn btn-sm btn-warning me-1" onClick={() => editar(i)}>Editar</button>
-                  <button className="btn btn-sm btn-danger" onClick={() => eliminar(i)}>Eliminar</button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      <Modal abierto={abierto} titulo={editando === null ? 'Registrar Nuevo Producto' : 'Editar Producto'} onCerrar={() => setAbierto(false)}>
-        <form onSubmit={enviar}>
-          <div className="row g-3">
-            <div className="col-md-4">
-              <label className="form-label">Código *</label>
-              <input className="form-control" required value={form.codigo} onChange={set('codigo')} disabled={editando !== null} />
-            </div>
-            <div className="col-md-8">
-              <label className="form-label">Categoría *</label>
-              <select className="form-select" required value={form.categoria} onChange={set('categoria')}>
-                <option value="">Seleccione una opción</option>
-                <option value="Frutas">Frutas</option>
-                <option value="Verduras">Verduras</option>
-                <option value="Lacteos">Lácteos</option>
-                <option value="Orgánicos">Orgánicos</option>
-              </select>
-            </div>
-            <div className="col-12">
-              <label className="form-label">Nombre del Producto *</label>
-              <input className="form-control" required maxLength="100" value={form.nombre} onChange={set('nombre')} />
-            </div>
-            <div className="col-12">
-              <label className="form-label">Descripción</label>
-              <textarea className="form-control" rows="3" maxLength="500" value={form.descripcion} onChange={set('descripcion')} />
-            </div>
-            <div className="col-md-4">
-              <label className="form-label">Precio *</label>
-              <input type="number" min="0" className="form-control" required value={form.precio} onChange={set('precio')} />
-            </div>
-            <div className="col-md-4">
-              <label className="form-label">Stock *</label>
-              <input type="number" min="0" className="form-control" required value={form.stock} onChange={set('stock')} />
-            </div>
-            <div className="col-md-4">
-              <label className="form-label">Stock crítico</label>
-              <input type="number" min="0" className="form-control" value={form.stockCritico} onChange={set('stockCritico')} />
-            </div>
-          </div>
-          <div className="text-end mt-4">
-            <button type="button" className="btn btn-secondary me-2" onClick={() => setAbierto(false)}>Cancelar</button>
-            <button type="submit" className="btn btn-success">Guardar</button>
-          </div>
-        </form>
-      </Modal>
-    </div>
-  )
+      <table>
+        <thead>
+          <tr>
+            <th>Código</th>
+            <th>Nombre</th>
+            <th>Categoría</th>
+            <th>Precio</th>
+            <th>Stock</th>
+            <th>Estado</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          {productos.map((p) => (
+            <tr key={p.id || p.codigo}>
+              <td>{p.codigo}</td>
+              <td>{p.nombre}</td>
+              <td>{p.categoriaNombre}</td>
+              <td>${Number(p.precio).toLocaleString('es-CL')}</td>
+              <td>{p.stock}</td>
+              <td>{p.alertaStock ? 'Stock crítico' : 'Normal'}</td>
+              <td>
+                <button type="button" onClick={() => handleEditar(p)}>
+                  Editar
+                </button>
+                {p.id != null && (
+                  <button type="button" onClick={() => handleEliminar(p.id)}>
+                    Eliminar
+                  </button>
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  );
 }
