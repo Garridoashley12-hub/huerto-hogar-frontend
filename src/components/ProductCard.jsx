@@ -1,35 +1,48 @@
-import { useState } from 'react'
-import { formatoCLP } from '../utils/validaciones.js'
+import React from 'react';
+import { normalizarProducto } from '../api/catalogoApi';
 
-export default function ProductCard({ producto, onAgregar }) {
-  const [cantidad, setCantidad] = useState(1)
+export default function ProductCard({ producto, onAddToCart, onSelect }) {
+  const item = normalizarProducto(producto);
 
   return (
-    <div className="col-md-6 col-lg-4">
-      <div className="card h-100 shadow-sm border-0">
-        <img src={producto.imagen} className="card-img-top product-img" alt={producto.nombre} />
-        <div className="card-body d-flex flex-column">
-          <div className="d-flex justify-content-between align-items-center mb-2">
-            <span className="badge bg-success">{producto.id}</span>
-            <span className="badge bg-light text-dark border">{producto.categoria}</span>
-          </div>
-          <h5 className="card-title fw-bold">{producto.nombre}</h5>
-          <p className="card-text text-secondary small flex-grow-1">{producto.descripcion}</p>
-          <div className="fw-bold text-emerald mb-3">{formatoCLP(producto.precio)} / {producto.unidad}</div>
-          <div className="d-flex align-items-center gap-2">
-            <input
-              type="number"
-              min="1"
-              value={cantidad}
-              onChange={(e) => setCantidad(e.target.value)}
-              className="form-control form-control-sm w-25"
-            />
-            <button className="btn btn-yellow btn-sm flex-grow-1" onClick={() => onAgregar(producto, parseInt(cantidad, 10) || 1)}>
-              Agregar
+    <article className="card producto-card" data-codigo={item.codigo}>
+      <img
+        src={item.imagen}
+        alt={item.nombre}
+        className="producto-img"
+        onClick={() => onSelect && onSelect(item)}
+        style={{ cursor: onSelect ? 'pointer' : 'default' }}
+      />
+      <div className="producto-body">
+        <span className="producto-categoria">{item.categoriaNombre}</span>
+        <h3
+          className="producto-titulo"
+          onClick={() => onSelect && onSelect(item)}
+          style={{ cursor: onSelect ? 'pointer' : 'default' }}
+        >
+          {item.nombre}
+        </h3>
+        {item.descripcion && <p className="producto-desc">{item.descripcion}</p>}
+        <p className="producto-precio">
+          ${item.precio.toLocaleString('es-CL')}
+          {item.unidad ? ` / ${item.unidad}` : ''}
+        </p>
+        {item.alertaStock && (
+          <span className="badge-stock-critico">Stock crítico</span>
+        )}
+        <div className="producto-acciones">
+          {onAddToCart && (
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={item.stock <= 0}
+              onClick={() => onAddToCart(item)}
+            >
+              {item.stock > 0 ? 'Agregar al carrito' : 'Sin stock'}
             </button>
-          </div>
+          )}
         </div>
       </div>
-    </div>
-  )
+    </article>
+  );
 }
