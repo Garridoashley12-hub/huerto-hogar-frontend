@@ -10,6 +10,9 @@ import AdminHome from './pages/AdminHome.jsx'
 import AdminProductos from './pages/AdminProductos.jsx'
 import AdminUsuarios from './pages/AdminUsuarios.jsx'
 import Mensajes from './pages/Mensajes.jsx'
+import AdminOrdenes from './pages/AdminOrdenes.jsx'
+import MisBoletas from './pages/MisBoletas.jsx'
+
 
 export default function App() {
   return (
@@ -25,6 +28,9 @@ export default function App() {
         <Route path="/admin/productos" element={<AdminProductos />} />
         <Route path="/admin/usuarios" element={<AdminUsuarios />} />
         <Route path="/admin/mensajes" element={<Mensajes />} />
+        <Route path="/admin/ordenes" element={<AdminOrdenes />} />
+        <Route path="/mis-boletas" element={<MisBoletas />} />
+
         <Route path="*" element={<div className="container py-5"><h2>Página no encontrada</h2></div>} />
       </Route>
     </Routes>
