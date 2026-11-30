@@ -4,7 +4,10 @@ import { leer, guardar } from '../utils/storage.js'
 const CartContext = createContext(null)
 
 export function CartProvider({ children }) {
-  const [items, setItems] = useState(() => leer('carrito', []))
+  // Sólo ids numéricos (los de la BD). Descarta carritos viejos con ids de texto como "FR001".
+  const [items, setItems] = useState(() =>
+    leer('carrito', []).filter((i) => typeof i.id === 'number')
+  )
   const [toast, setToast] = useState(null)
 
   useEffect(() => {

@@ -1,22 +1,50 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useCart } from '../context/CartContext.jsx'
 import Modal from '../components/Modal.jsx'
 import { formatoCLP } from '../utils/validaciones.js'
+import { crearBoleta } from '../api/boletasApi'
 
 export default function Carrito() {
   const { items, cambiarCantidad, eliminar, vaciar, total } = useCart()
   const [pagando, setPagando] = useState(false)
+  const [enviando, setEnviando] = useState(false)
+  const [error, setError] = useState(null)
+  const [confirmacion, setConfirmacion] = useState(null)
+  const navigate = useNavigate()
 
-  const pagar = (e) => {
+  const pagar = async (e) => {
     e.preventDefault()
-    alert('¡Gracias por tu compra en HuertoHogar! Tu pedido ha sido procesado exitosamente.')
-    vaciar()
-    setPagando(false)
+    setError(null)
+    setEnviando(true)
+    try {
+      const boleta = await crearBoleta(items)
+      setConfirmacion(boleta)
+      vaciar()
+      setPagando(false)
+    } catch (err) {
+      setPagando(false)
+      // 401/403: no hay sesión de CLIENTE → al login
+      if (err.status === 401 || err.status === 403) {
+        navigate('/login', { state: { desde: '/carrito' } })
+        return
+      }
+      // 409 (sin stock) u otro error: mostramos el mensaje y NO vaciamos el carrito
+      setError(err.message)
+    } finally {
+      setEnviando(false)
+    }
   }
 
   return (
     <div className="container py-5">
       <h2 className="fw-bold mb-4">Tu Carrito de Compras</h2>
+      {error && <div className="alert alert-danger">{error}</div>}
+      {confirmacion && (
+        <div className="alert alert-success">
+          <strong>¡Compra realizada!</strong> Boleta N° {confirmacion.id} por {formatoCLP(confirmacion.total)}.
+        </div>
+      )}
       <div className="row g-4">
         <div className="col-lg-8">
           <div className="table-responsive">
@@ -64,18 +92,13 @@ export default function Carrito() {
         </div>
       </div>
 
-      <Modal abierto={pagando} titulo="Pago" onCerrar={() => setPagando(false)} grande={false}>
+      <Modal abierto={pagando} titulo="Confirmar compra" onCerrar={() => setPagando(false)} grande={false}>
         <form onSubmit={pagar}>
           <p className="fw-bold">Total a pagar: {formatoCLP(total)}</p>
-          <div className="mb-3">
-            <label className="form-label">Nombre en la tarjeta</label>
-            <input className="form-control" required />
-          </div>
-          <div className="mb-3">
-            <label className="form-label">Número de tarjeta</label>
-            <input className="form-control" required maxLength="16" inputMode="numeric" />
-          </div>
-          <button type="submit" className="btn btn-success w-100">Pagar</button>
+          <p className="text-secondary small">El total final lo calcula el servidor con los precios vigentes.</p>
+          <button type="submit" className="btn btn-success w-100" disabled={enviando}>
+            {enviando ? 'Procesando…' : 'Confirmar compra'}
+          </button>
         </form>
       </Modal>
     </div>
