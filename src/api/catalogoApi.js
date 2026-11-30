@@ -10,11 +10,12 @@ export const CATEGORIAS_BASE = [
 
 export function normalizarProducto(p) {
   const categoriaNombre = p.categoriaNombre || p.categoria || 'Productos Orgánicos';
-  const stock = Number(p.stock ?? 0);
-  const stockCritico = Number(p.stockCritico ?? 0);
+  const stock = p.stock == null ? 50 : Number(p.stock);
+  const stockCritico = p.stockCritico == null ? 10 : Number(p.stockCritico);
+  const imagen = p.imagenUrl || p.imagen || '/img/manzana.jpg';
   return {
     id: p.id,
-    codigo: p.codigo,
+    codigo: p.codigo || (typeof p.id === 'string' ? p.id : ''),
     nombre: p.nombre,
     descripcion: p.descripcion || '',
     precio: Number(p.precio ?? 0),
@@ -22,8 +23,8 @@ export function normalizarProducto(p) {
     stock,
     stockCritico,
     alertaStock: p.alertaStock ?? stock < stockCritico,
-    imagenUrl: p.imagenUrl || p.imagen || '/img/manzana.jpg',
-    imagen: p.imagenUrl || p.imagen || '/img/manzana.jpg',
+    imagenUrl: imagen,
+    imagen,
     categoriaId: p.categoriaId ?? null,
     categoriaNombre,
     categoria: categoriaNombre,
