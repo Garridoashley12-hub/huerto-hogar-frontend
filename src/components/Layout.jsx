@@ -1,5 +1,4 @@
 import { Outlet, useLocation } from 'react-router-dom'
-import { useEffect } from 'react'
 import Navbar from './Navbar.jsx'
 import Footer from './Footer.jsx'
 import { useCart } from '../context/CartContext.jsx'
@@ -8,8 +7,6 @@ import { Link } from 'react-router-dom'
 export default function Layout() {
   const { toast, cerrarToast } = useCart()
   const { pathname } = useLocation()
-
-  useEffect(() => window.scrollTo(0, 0), [pathname])
 
   return (
     <div className="d-flex flex-column min-vh-100">
