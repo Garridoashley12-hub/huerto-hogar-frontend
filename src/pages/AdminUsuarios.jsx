@@ -1,40 +1,76 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Modal from '../components/Modal.jsx'
-import { leer, guardar } from '../utils/storage.js'
-import { esCorreoValido, validarRUN } from '../utils/validaciones.js'
+import { esCorreoValido, validarRUN, esPasswordValida } from '../utils/validaciones.js'
 import { regionesYcomunas } from '../data/regiones.js'
+import { listarUsuarios, crearUsuario, actualizarUsuario, eliminarUsuario, ROLES } from '../api/usuariosApi'
+import { useAuth } from '../context/AuthContext.jsx'
 
-const CLAVE = 'huertohogar_usuarios'
-const iniciales = [
-  { rut: '12.345.678-9', nombre: 'Sofía', apellidos: 'Catalán', correo: 'sofia@duoc.cl', tipo: 'Administrador', region: 'Región Metropolitana de Santiago', comuna: 'Santiago' },
-  { rut: '9.876.543-2', nombre: 'Juan', apellidos: 'Pérez', correo: 'juan@gmail.com', tipo: 'Cliente', region: 'Región de Valparaíso', comuna: 'Viña del Mar' },
-  { rut: '15.123.456-7', nombre: 'María', apellidos: 'González', correo: 'maria@profesor.duoc.cl', tipo: 'Vendedor', region: 'Región del Biobío', comuna: 'Concepción' },
-]
-const vacio = { rut: '', nombre: '', apellidos: '', correo: '', tipo: '', region: '', comuna: '' }
+const vacio = { rut: '', nombre: '', apellido: '', email: '', password: '', rol: 'CLIENTE', region: '', comuna: '', direccion: '' }
 
 export default function AdminUsuarios() {
-  const [lista, setLista] = useState(() => leer(CLAVE, iniciales))
+  const { usuario: yo } = useAuth()
+  const [lista, setLista] = useState([])
   const [form, setForm] = useState(vacio)
-  const [editando, setEditando] = useState(null)
+  const [editandoId, setEditandoId] = useState(null)
   const [abierto, setAbierto] = useState(false)
+  const [error, setError] = useState(null)
+  const [mensaje, setMensaje] = useState(null)
 
-  useEffect(() => guardar(CLAVE, lista), [lista])
+  const cargar = () => listarUsuarios().then(setLista).catch((e) => setError(e.message))
+  useEffect(() => { cargar() }, [])
 
   const set = (c) => (e) => setForm({ ...form, [c]: e.target.value, ...(c === 'region' ? { comuna: '' } : {}) })
   const comunas = regionesYcomunas.find((r) => r.region === form.region)?.comunas ?? []
   const rutMal = form.rut && !validarRUN(form.rut)
-  const correoMal = form.correo && !esCorreoValido(form.correo)
+  const correoMal = form.email && !esCorreoValido(form.email)
+  // Al crear la contraseña es obligatoria; al editar, si va vacía se conserva la anterior.
+  const passMal = form.password ? !esPasswordValida(form.password) : editandoId === null
 
-  const nuevo = () => { setForm(vacio); setEditando(null); setAbierto(true) }
-  const editar = (i) => { setForm(lista[i]); setEditando(i); setAbierto(true) }
-  const eliminar = (i) => { if (confirm('¿Eliminar este usuario?')) setLista(lista.filter((_, k) => k !== i)) }
+  const nuevo = () => { setForm(vacio); setEditandoId(null); setError(null); setAbierto(true) }
+  const editar = (u) => {
+    const region = regionesYcomunas.find((r) => r.comunas.includes(u.comuna))?.region || ''
+    setForm({ ...vacio, rut: u.rut, nombre: u.nombre, apellido: u.apellido, email: u.email, rol: u.rol, region, comuna: region ? u.comuna : '', direccion: u.direccion || '' })
+    setEditandoId(u.id)
+    setError(null)
+    setAbierto(true)
+  }
 
-  const enviar = (e) => {
+  const eliminar = async (u) => {
+    if (!confirm(`¿Eliminar a ${u.nombre} ${u.apellido}?`)) return
+    setError(null)
+    try {
+      await eliminarUsuario(u.id)
+      setMensaje('Usuario eliminado.')
+      cargar()
+    } catch (e) {
+      setError(e.message) // ej.: "No puedes eliminar tu propio usuario"
+    }
+  }
+
+  const enviar = async (e) => {
     e.preventDefault()
-    if (rutMal || correoMal) return
-    setLista(editando === null ? [...lista, form] : lista.map((u, k) => (k === editando ? form : u)))
-    setAbierto(false)
+    if (rutMal || correoMal || passMal) return
+    setError(null)
+    const datos = {
+      rut: form.rut.replace(/[.\-\s]/g, '').toUpperCase(),
+      nombre: form.nombre.trim(),
+      apellido: form.apellido.trim(),
+      email: form.email.trim(),
+      password: form.password || null,
+      rol: form.rol,
+      direccion: form.direccion.trim() || null,
+      comuna: form.comuna || null,
+    }
+    try {
+      if (editandoId === null) await crearUsuario(datos)
+      else await actualizarUsuario(editandoId, datos)
+      setMensaje(editandoId === null ? 'Usuario creado.' : 'Usuario actualizado.')
+      setAbierto(false)
+      cargar()
+    } catch (e2) {
+      setError(e2.status === 409 ? 'El correo o el RUN ya están registrados.' : e2.message)
+    }
   }
 
   return (
@@ -45,21 +81,26 @@ export default function AdminUsuarios() {
         <button className="btn btn-success" onClick={nuevo}>+ Agregar Nuevo Usuario</button>
       </div>
 
+      {mensaje && <div className="alert alert-success">{mensaje}</div>}
+      {error && !abierto && <div className="alert alert-danger">{error}</div>}
+
       <div className="table-responsive">
-        <table className="table table-striped table-hover">
+        <table className="table table-striped table-hover align-middle">
           <thead className="table-dark">
-            <tr><th>RUT</th><th>Nombre</th><th>Correo</th><th>Rol</th><th>Acciones</th></tr>
+            <tr><th>RUN</th><th>Nombre</th><th>Correo</th><th>Rol</th><th>Acciones</th></tr>
           </thead>
           <tbody>
-            {lista.map((u, i) => (
-              <tr key={u.rut}>
+            {lista.map((u) => (
+              <tr key={u.id}>
                 <td>{u.rut}</td>
-                <td>{u.nombre} {u.apellidos}</td>
-                <td>{u.correo}</td>
-                <td><span className="badge bg-secondary">{u.tipo}</span></td>
+                <td>{u.nombre} {u.apellido}</td>
+                <td>{u.email}</td>
+                <td><span className="badge bg-secondary">{ROLES[u.rol] ?? u.rol}</span></td>
                 <td>
-                  <button className="btn btn-sm btn-warning me-1" onClick={() => editar(i)}>Editar</button>
-                  <button className="btn btn-sm btn-danger" onClick={() => eliminar(i)}>Eliminar</button>
+                  <button className="btn btn-sm btn-warning me-1" onClick={() => editar(u)}>Editar</button>
+                  {yo?.id !== u.id && (
+                    <button className="btn btn-sm btn-danger" onClick={() => eliminar(u)}>Eliminar</button>
+                  )}
                 </td>
               </tr>
             ))}
@@ -67,35 +108,40 @@ export default function AdminUsuarios() {
         </table>
       </div>
 
-      <Modal abierto={abierto} titulo={editando === null ? 'Registrar Nuevo Usuario' : 'Editar Usuario'} onCerrar={() => setAbierto(false)}>
+      <Modal abierto={abierto} titulo={editandoId === null ? 'Registrar Nuevo Usuario' : 'Editar Usuario'} onCerrar={() => setAbierto(false)}>
         <form onSubmit={enviar}>
+          {error && <div className="alert alert-danger">{error}</div>}
           <div className="row g-3">
             <div className="col-md-6">
-              <label className="form-label">RUT *</label>
-              <input className={`form-control ${rutMal ? 'is-invalid' : ''}`} placeholder="12345678-9" required value={form.rut} onChange={set('rut')} />
-              <div className="invalid-feedback">Ingrese un RUT válido (Módulo 11).</div>
+              <label className="form-label">RUN *</label>
+              <input className={`form-control ${rutMal ? 'is-invalid' : ''}`} placeholder="19011022K" required value={form.rut} onChange={set('rut')} />
+              <div className="invalid-feedback">Ingrese un RUN válido (Módulo 11), sin puntos ni guion.</div>
             </div>
             <div className="col-md-6">
-              <label className="form-label">Tipo de Usuario *</label>
-              <select className="form-select" required value={form.tipo} onChange={set('tipo')}>
-                <option value="">Seleccione una opción</option>
-                <option>Administrador</option>
-                <option>Vendedor</option>
-                <option>Cliente</option>
+              <label className="form-label">Rol *</label>
+              <select className="form-select" required value={form.rol} onChange={set('rol')}>
+                <option value="CLIENTE">Cliente</option>
+                <option value="VENDEDOR">Vendedor</option>
+                <option value="ADMINISTRADOR">Administrador</option>
               </select>
             </div>
             <div className="col-md-6">
               <label className="form-label">Nombre *</label>
-              <input className="form-control" required maxLength="50" value={form.nombre} onChange={set('nombre')} />
+              <input className="form-control" required minLength="3" maxLength="80" value={form.nombre} onChange={set('nombre')} />
             </div>
             <div className="col-md-6">
-              <label className="form-label">Apellidos *</label>
-              <input className="form-control" required maxLength="100" value={form.apellidos} onChange={set('apellidos')} />
+              <label className="form-label">Apellido *</label>
+              <input className="form-control" required minLength="3" maxLength="80" value={form.apellido} onChange={set('apellido')} />
             </div>
-            <div className="col-12">
+            <div className="col-md-6">
               <label className="form-label">Correo Electrónico *</label>
-              <input type="email" className={`form-control ${correoMal ? 'is-invalid' : ''}`} required maxLength="100" value={form.correo} onChange={set('correo')} />
+              <input type="email" className={`form-control ${correoMal ? 'is-invalid' : ''}`} required maxLength="100" value={form.email} onChange={set('email')} />
               <div className="invalid-feedback">Ingrese un correo válido (@duoc.cl, @profesor.duoc.cl o @gmail.com).</div>
+            </div>
+            <div className="col-md-6">
+              <label className="form-label">Contraseña {editandoId === null ? '*' : '(vacía = no cambia)'}</label>
+              <input type="password" className={`form-control ${form.password && passMal ? 'is-invalid' : ''}`} value={form.password} onChange={set('password')} autoComplete="new-password" />
+              <div className="invalid-feedback">Entre 4 y 10 caracteres.</div>
             </div>
             <div className="col-md-6">
               <label className="form-label">Región</label>
@@ -111,10 +157,14 @@ export default function AdminUsuarios() {
                 {comunas.map((c) => <option key={c}>{c}</option>)}
               </select>
             </div>
+            <div className="col-12">
+              <label className="form-label">Dirección</label>
+              <input className="form-control" maxLength="200" value={form.direccion} onChange={set('direccion')} />
+            </div>
           </div>
           <div className="text-end mt-4">
             <button type="button" className="btn btn-secondary me-2" onClick={() => setAbierto(false)}>Cancelar</button>
-            <button type="submit" className="btn btn-success">Guardar</button>
+            <button type="submit" className="btn btn-success" disabled={passMal}>Guardar</button>
           </div>
         </form>
       </Modal>

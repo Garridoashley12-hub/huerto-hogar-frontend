@@ -1,26 +1,40 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import { leer } from '../utils/storage.js'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { useAuth } from '../context/AuthContext.jsx'
 import { esCorreoValido, esPasswordValida } from '../utils/validaciones.js'
 
 export default function Login() {
   const [correo, setCorreo] = useState('')
   const [pass, setPass] = useState('')
   const [mensaje, setMensaje] = useState(null)
+  const [enviando, setEnviando] = useState(false)
   const navigate = useNavigate()
+  const location = useLocation()
+  const { login } = useAuth()
 
   const errorCorreo = correo && !esCorreoValido(correo) ? 'Solo correos @duoc.cl, @profesor.duoc.cl o @gmail.com' : ''
   const errorPass = pass && !esPasswordValida(pass) ? 'La contraseña debe tener entre 4 y 10 caracteres.' : ''
   const valido = esCorreoValido(correo) && esPasswordValida(pass)
 
-  const ingresar = (e) => {
+  const ingresar = async (e) => {
     e.preventDefault()
-    const u = leer('usuarioHuertoHogar', null)
-    if (u && u.correo === correo && u.password === pass) {
-      setMensaje({ ok: true, texto: '¡Inicio de sesión correcto! Bienvenido.' })
-      setTimeout(() => navigate('/'), 1000)
-    } else {
-      setMensaje({ ok: false, texto: 'Credenciales incorrectas o usuario no registrado.' })
+    setMensaje(null)
+    setEnviando(true)
+    try {
+      const usuario = await login(correo, pass)
+      setMensaje({ ok: true, texto: `¡Bienvenido, ${usuario.nombre}!` })
+      // Cada rol entra a su lugar. Si venía de una página protegida, vuelve a ella.
+      const desde = location.state?.desde
+      if (usuario.rol === 'ADMINISTRADOR') navigate(desde || '/admin', { replace: true })
+      else if (usuario.rol === 'VENDEDOR') navigate('/admin/productos', { replace: true })
+      else navigate(desde || '/', { replace: true })
+    } catch (err) {
+      setMensaje({
+        ok: false,
+        texto: err.status === 401 ? 'Correo o contraseña incorrectos.' : 'No se pudo iniciar sesión. ¿Está encendido el servidor?',
+      })
+    } finally {
+      setEnviando(false)
     }
   }
 
@@ -44,7 +58,9 @@ export default function Login() {
                 </div>
                 {mensaje && <div className={`small fw-bold ${mensaje.ok ? 'text-success' : 'text-danger'}`}>{mensaje.texto}</div>}
                 <div className="d-grid gap-2 mt-4">
-                  <button type="submit" className="btn btn-success" disabled={!valido}>Ingresar</button>
+                  <button type="submit" className="btn btn-success" disabled={!valido || enviando}>
+                    {enviando ? 'Ingresando…' : 'Ingresar'}
+                  </button>
                 </div>
               </form>
             </div>
