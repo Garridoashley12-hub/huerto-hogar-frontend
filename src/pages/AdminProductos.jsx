@@ -23,7 +23,6 @@ const FORM_INICIAL = {
 };
 
 export default function AdminProductos() {
-  // El vendedor sólo puede VER productos y su detalle (Anexo 1). Crear, editar y eliminar es del administrador.
   const { tieneRol } = useAuth();
   const esAdmin = tieneRol('ADMINISTRADOR');
   const [detalle, setDetalle] = useState(null);
@@ -119,7 +118,7 @@ export default function AdminProductos() {
 
   return (
     <div className="container py-5">
-      <h2 className="fw-bold mb-4">{esAdmin ? 'Administración de Productos' : 'Productos'}</h2>
+      <h2 className="fw-bold mb-4">{esAdmin ? 'Administracion de Productos' : 'Productos'}</h2>
       {mensaje && <div className="alert alert-success">{mensaje}</div>}
       {error && <div className="alert alert-danger">{error}</div>}
 
@@ -128,7 +127,7 @@ export default function AdminProductos() {
         <div className="card-body">
           <form onSubmit={handleSubmit} className="row g-3">
             <div className="col-md-2">
-              <label className="form-label small fw-bold">Código</label>
+              <label className="form-label small fw-bold">Codigo</label>
               <input
                 name="codigo"
                 className="form-control"
@@ -171,7 +170,7 @@ export default function AdminProductos() {
               />
             </div>
             <div className="col-md-2">
-              <label className="form-label small fw-bold">Categoría</label>
+              <label className="form-label small fw-bold">Categoria</label>
               <select
                 name="categoriaId"
                 className="form-select"
@@ -198,7 +197,7 @@ export default function AdminProductos() {
               />
             </div>
             <div className="col-md-2">
-              <label className="form-label small fw-bold">Stock crítico</label>
+              <label className="form-label small fw-bold">Stock critico</label>
               <input
                 name="stockCritico"
                 type="number"
@@ -210,11 +209,11 @@ export default function AdminProductos() {
               />
             </div>
             <div className="col-md-4">
-              <label className="form-label small fw-bold">Descripción</label>
+              <label className="form-label small fw-bold">Descripcion</label>
               <input
                 name="descripcion"
                 className="form-control"
-                placeholder="Descripción breve"
+                placeholder="Descripcion breve"
                 value={form.descripcion}
                 onChange={handleChange}
               />
@@ -254,9 +253,9 @@ export default function AdminProductos() {
         <table className="table table-hover align-middle">
           <thead className="table-light">
             <tr>
-              <th>Código</th>
+              <th>Codigo</th>
               <th>Nombre</th>
-              <th>Categoría</th>
+              <th>Categoria</th>
               <th>Precio</th>
               <th>Stock</th>
               <th>Estado</th>
@@ -275,7 +274,7 @@ export default function AdminProductos() {
                   {p.stock <= 0 ? (
                     <span className="badge bg-danger">Sin stock</span>
                   ) : p.alertaStock ? (
-                    <span className="badge bg-warning text-dark">Stock crítico</span>
+                    <span className="badge bg-warning text-dark">Stock critico</span>
                   ) : (
                     <span className="badge bg-success">Disponible</span>
                   )}
@@ -315,12 +314,12 @@ export default function AdminProductos() {
         {detalle && (
           <div>
             {detalle.imagen && <img src={detalle.imagen} alt={detalle.nombre} className="img-fluid rounded mb-3" />}
-            <p className="mb-1"><strong>Código:</strong> {detalle.codigo || detalle.id}</p>
+            <p className="mb-1"><strong>Codigo:</strong> {detalle.codigo || detalle.id}</p>
             <p className="mb-1"><strong>Nombre:</strong> {detalle.nombre}</p>
-            <p className="mb-1"><strong>Categoría:</strong> {detalle.categoriaNombre}</p>
+            <p className="mb-1"><strong>Categoria:</strong> {detalle.categoriaNombre}</p>
             <p className="mb-1"><strong>Precio:</strong> {formatoCLP(detalle.precio)}{detalle.unidad ? ` / ${detalle.unidad}` : ''}</p>
-            <p className="mb-1"><strong>Stock:</strong> {detalle.stock} (crítico: {detalle.stockCritico})</p>
-            <p className="mb-0"><strong>Descripción:</strong> {detalle.descripcion || 'Sin descripción'}</p>
+            <p className="mb-1"><strong>Stock:</strong> {detalle.stock} (critico: {detalle.stockCritico})</p>
+            <p className="mb-0"><strong>Descripcion:</strong> {detalle.descripcion || 'Sin descripcion'}</p>
           </div>
         )}
       </Modal>
