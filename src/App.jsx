@@ -23,7 +23,6 @@ export default function App() {
   return (
     <Routes>
       <Route element={<Layout />}>
-        {/* Publicas */}
         <Route path="/" element={<Home />} />
         <Route path="/carrito" element={<Carrito />} />
         <Route path="/blogs" element={<Blogs />} />
@@ -32,19 +31,14 @@ export default function App() {
         <Route path="/registro" element={<Registro />} />
         <Route path="/no-autorizado" element={<NoAutorizado />} />
 
-        {/* Solo administrador */}
         <Route path="/admin" element={<ProtectedRoute rolesPermitidos={SOLO_ADMIN}><AdminHome /></ProtectedRoute>} />
         <Route path="/admin/usuarios" element={<ProtectedRoute rolesPermitidos={SOLO_ADMIN}><AdminUsuarios /></ProtectedRoute>} />
         <Route path="/admin/mensajes" element={<ProtectedRoute rolesPermitidos={SOLO_ADMIN}><Mensajes /></ProtectedRoute>} />
-
-        {/* Administrador y vendedor */}
         <Route path="/admin/productos" element={<ProtectedRoute rolesPermitidos={ADMIN_Y_VENDEDOR}><AdminProductos /></ProtectedRoute>} />
         <Route path="/admin/ordenes" element={<ProtectedRoute rolesPermitidos={ADMIN_Y_VENDEDOR}><AdminOrdenes /></ProtectedRoute>} />
-
-        {/* Solo cliente */}
         <Route path="/mis-boletas" element={<ProtectedRoute rolesPermitidos={SOLO_CLIENTE}><MisBoletas /></ProtectedRoute>} />
 
-        <Route path="*" element={<div className="container py-5"><h2>Pagina no encontrada</h2></div>} />
+        <Route path="*" element={<div className="container py-5"><h2>Página no encontrada</h2></div>} />
       </Route>
     </Routes>
   )

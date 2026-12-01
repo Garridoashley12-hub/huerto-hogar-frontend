@@ -14,7 +14,7 @@ export default function MisBoletas() {
     <div className="container py-5">
       <h2 className="fw-bold mb-4">Mis boletas</h2>
       {error && <div className="alert alert-danger">{error}</div>}
-      {!error && boletas.length === 0 && <p>Aun no tienes compras.</p>}
+      {!error && boletas.length === 0 && <p>Aún no tienes compras.</p>}
       {boletas.map((b) => (
         <div key={b.id} className="card mb-3 p-3">
           <div className="d-flex justify-content-between">

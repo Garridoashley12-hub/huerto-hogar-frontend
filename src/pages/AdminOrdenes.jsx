@@ -35,7 +35,7 @@ export default function AdminOrdenes({ puedeCambiarEstado = true }) {
 
   return (
     <div className="container py-5">
-      <h2 className="fw-bold mb-4">Ordenes (boletas)</h2>
+      <h2 className="fw-bold mb-4">Órdenes (boletas)</h2>
       {error && <div className="alert alert-danger">{error}</div>}
       <div className="table-responsive">
         <table className="table align-middle">
