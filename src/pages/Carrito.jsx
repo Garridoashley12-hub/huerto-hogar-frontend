@@ -24,9 +24,14 @@ export default function Carrito() {
       setPagando(false)
     } catch (err) {
       setPagando(false)
-      // 401/403: no hay sesión de CLIENTE → al login
-      if (err.status === 401 || err.status === 403) {
+      // 401: no hay sesión → al login (y luego vuelve al carrito)
+      if (err.status === 401) {
         navigate('/login', { state: { desde: '/carrito' } })
+        return
+      }
+      // 403: hay sesión, pero el rol no es CLIENTE (sólo el cliente compra)
+      if (err.status === 403) {
+        setError('Solo los clientes pueden comprar. Inicia sesión con una cuenta de cliente.')
         return
       }
       // 409 (sin stock) u otro error: mostramos el mensaje y NO vaciamos el carrito

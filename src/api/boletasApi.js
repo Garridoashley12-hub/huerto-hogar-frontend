@@ -1,5 +1,6 @@
 import { apiFetch } from './apiClient';
 
+// Texto en español para mostrar. La API usa las claves de la izquierda.
 export const ESTADOS = {
   PENDIENTE: 'Pendiente',
   EN_PREPARACION: 'En preparación',
@@ -7,17 +8,18 @@ export const ESTADOS = {
   CANCELADA: 'Cancelada',
 };
 
-export const listarBoletas = async () => {
-  return apiFetch('/boletas');
-};
+export const listarBoletas = () => apiFetch('/boletas');
+export const misBoletas = () => apiFetch('/boletas/mias');
+export const obtenerBoleta = (id) => apiFetch(`/boletas/${id}`);
+export const eliminarBoleta = (id) => apiFetch(`/boletas/${id}`, { method: 'DELETE' });
 
-export const misBoletas = async () => {
-  return apiFetch('/boletas/mis-boletas');
-};
-
-export const cambiarEstadoBoleta = async (id, estado) => {
-  return apiFetch(`/boletas/${id}/estado`, { 
-    method: 'PATCH', 
-    body: { estado } 
+// items viene del carrito: [{ id, nombre, precio, cantidad }]
+// El backend sólo recibe { productoId, cantidad }: NUNCA enviamos precios.
+export const crearBoleta = (items) =>
+  apiFetch('/boletas', {
+    method: 'POST',
+    body: { items: items.map((i) => ({ productoId: i.id, cantidad: i.cantidad })) },
   });
-};
+
+export const cambiarEstadoBoleta = (id, estado) =>
+  apiFetch(`/boletas/${id}/estado`, { method: 'PUT', body: { estado } });
