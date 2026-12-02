@@ -3,6 +3,7 @@ import Modal from '../components/Modal.jsx';
 import DetalleBoleta from '../components/DetalleBoleta.jsx';
 import { listarBoletas, cambiarEstadoBoleta, ESTADOS } from '../api/boletasApi';
 import { formatoCLP } from '../utils/validaciones.js';
+import { useAuth } from '../context/AuthContext.jsx';
 
 const claseEstado = (estado) => {
   switch (estado) {
@@ -14,7 +15,10 @@ const claseEstado = (estado) => {
   }
 };
 
-export default function AdminOrdenes({ puedeCambiarEstado = true }) {
+// Sólo el ADMINISTRADOR cambia el estado. El vendedor ve las boletas y su detalle, sin modificarlas.
+export default function AdminOrdenes() {
+  const { tieneRol } = useAuth();
+  const puedeCambiarEstado = tieneRol('ADMINISTRADOR');
   const [boletas, setBoletas] = useState([]);
   const [error, setError] = useState(null);
   const [seleccionada, setSeleccionada] = useState(null);
@@ -29,7 +33,7 @@ export default function AdminOrdenes({ puedeCambiarEstado = true }) {
       const actualizada = await cambiarEstadoBoleta(id, estado);
       setBoletas((prev) => prev.map((b) => (b.id === id ? actualizada : b)));
     } catch (e) {
-      setError(e.message);
+      setError(e.message); // ej.: "No se puede pasar de ENTREGADA a CANCELADA"
     }
   };
 
