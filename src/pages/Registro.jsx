@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { guardar } from '../utils/storage.js'
+import { registrar as registrarEnApi } from '../api/authApi'
 import { regionesYcomunas } from '../data/regiones.js'
 import { esCorreoValido, esPasswordValida, esRunFormatoValido } from '../utils/validaciones.js'
 
@@ -9,6 +9,8 @@ const inicial = { run: '', correo: '', nombre: '', apellido: '', password: '', f
 export default function Registro() {
   const [f, setF] = useState(inicial)
   const [ok, setOk] = useState(false)
+  const [error, setError] = useState(null)
+  const [enviando, setEnviando] = useState(false)
   const navigate = useNavigate()
 
   const set = (campo) => (e) => setF({ ...f, [campo]: e.target.value, ...(campo === 'region' ? { comuna: '' } : {}) })
@@ -22,12 +24,29 @@ export default function Registro() {
     esRunFormatoValido(f.run) && esCorreoValido(f.correo) && esPasswordValida(f.password) &&
     f.nombre.trim() && f.apellido.trim() && f.region && f.comuna && f.direccion.trim()
 
-  const registrar = (e) => {
+  // Envía el registro a la API. El backend siempre crea un CLIENTE y guarda la contraseña cifrada (BCrypt).
+  const registrar = async (e) => {
     e.preventDefault()
-    guardar('usuarioHuertoHogar', f)
-    setOk(true)
-    setF(inicial)
-    setTimeout(() => navigate('/login'), 2000)
+    setError(null)
+    setEnviando(true)
+    try {
+      await registrarEnApi({
+        rut: f.run.toUpperCase(),
+        nombre: f.nombre.trim(),
+        apellido: f.apellido.trim(),
+        email: f.correo.trim(),
+        password: f.password,
+        direccion: f.direccion.trim(),
+        comuna: f.comuna,
+      })
+      setOk(true)
+      setF(inicial)
+      setTimeout(() => navigate('/login'), 2000)
+    } catch (err) {
+      setError(err.status === 409 ? 'El correo o el RUN ya están registrados.' : err.message)
+    } finally {
+      setEnviando(false)
+    }
   }
 
   return (
@@ -92,8 +111,9 @@ export default function Registro() {
                   <input className="form-control" maxLength="300" value={f.direccion} onChange={set('direccion')} />
                 </div>
                 {ok && <div className="text-success small fw-bold">¡Registro exitoso! Ya puedes iniciar sesión.</div>}
+                {error && <div className="text-danger small fw-bold">{error}</div>}
                 <div className="d-grid gap-2 mt-4">
-                  <button type="submit" className="btn btn-success" disabled={!valido}>Registrarse</button>
+                  <button type="submit" className="btn btn-success" disabled={!valido || enviando}>{enviando ? 'Registrando…' : 'Registrarse'}</button>
                 </div>
               </form>
             </div>

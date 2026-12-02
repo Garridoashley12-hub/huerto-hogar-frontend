@@ -3,6 +3,7 @@ import Modal from '../components/Modal.jsx';
 import DetalleBoleta from '../components/DetalleBoleta.jsx';
 import { listarBoletas, cambiarEstadoBoleta, ESTADOS } from '../api/boletasApi';
 import { formatoCLP } from '../utils/validaciones.js';
+import { useAuth } from '../context/AuthContext.jsx';
 
 const claseEstado = (estado) => {
   switch (estado) {
@@ -14,10 +15,10 @@ const claseEstado = (estado) => {
   }
 };
 
-// puedeCambiarEstado: true sólo para ADMINISTRADOR.
-// Hoy (sin AuthContext en main) el valor por defecto es true.
-// Cuando el login del Integrante 2 esté en main, App.jsx le pasará tieneRol('ADMINISTRADOR').
-export default function AdminOrdenes({ puedeCambiarEstado = true }) {
+// Sólo el ADMINISTRADOR cambia el estado. El vendedor ve las boletas y su detalle, sin modificarlas.
+export default function AdminOrdenes() {
+  const { tieneRol } = useAuth();
+  const puedeCambiarEstado = tieneRol('ADMINISTRADOR');
   const [boletas, setBoletas] = useState([]);
   const [error, setError] = useState(null);
   const [seleccionada, setSeleccionada] = useState(null);

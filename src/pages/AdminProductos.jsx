@@ -7,6 +7,8 @@ import {
   listarProductos,
 } from '../api/catalogoApi';
 import { formatoCLP } from '../utils/validaciones.js';
+import { useAuth } from '../context/AuthContext.jsx';
+import Modal from '../components/Modal.jsx';
 
 const FORM_INICIAL = {
   codigo: '',
@@ -21,6 +23,10 @@ const FORM_INICIAL = {
 };
 
 export default function AdminProductos() {
+  const { tieneRol } = useAuth();
+  const esAdmin = tieneRol('ADMINISTRADOR');
+  
+  const [detalle, setDetalle] = useState(null);
   const [productos, setProductos] = useState([]);
   const [categorias, setCategorias] = useState([]);
   const [form, setForm] = useState(FORM_INICIAL);
@@ -66,13 +72,12 @@ export default function AdminProductos() {
       imagenUrl: form.imagenUrl.trim(),
       categoriaId: Number(form.categoriaId),
     };
-    const token = localStorage.getItem('token') || '';
     try {
       if (editandoId) {
-        await actualizarProducto(editandoId, payload, token);
+        await actualizarProducto(editandoId, payload);
         setMensaje('Producto actualizado correctamente.');
       } else {
-        await crearProducto(payload, token);
+        await crearProducto(payload);
         setMensaje('Producto creado correctamente.');
       }
       setForm(FORM_INICIAL);
@@ -101,9 +106,8 @@ export default function AdminProductos() {
   const handleEliminar = async (id) => {
     setMensaje('');
     setError('');
-    const token = localStorage.getItem('token') || '';
     try {
-      await eliminarProducto(id, token);
+      await eliminarProducto(id);
       setMensaje('Producto eliminado.');
       await recargar();
     } catch (err) {
@@ -113,134 +117,136 @@ export default function AdminProductos() {
 
   return (
     <div className="container py-5">
-      <h2 className="fw-bold mb-4">Administración de Productos</h2>
+      <h2 className="fw-bold mb-4">{esAdmin ? 'Administración de Productos' : 'Productos'}</h2>
       {mensaje && <div className="alert alert-success">{mensaje}</div>}
       {error && <div className="alert alert-danger">{error}</div>}
 
-      <div className="card shadow-sm border-0 mb-4">
-        <div className="card-body">
-          <form onSubmit={handleSubmit} className="row g-3">
-            <div className="col-md-2">
-              <label className="form-label small fw-bold">Código</label>
-              <input
-                name="codigo"
-                className="form-control"
-                placeholder="FR010"
-                value={form.codigo}
-                onChange={handleChange}
-                required
-              />
-            </div>
-            <div className="col-md-4">
-              <label className="form-label small fw-bold">Nombre</label>
-              <input
-                name="nombre"
-                className="form-control"
-                placeholder="Nombre del producto"
-                value={form.nombre}
-                onChange={handleChange}
-                required
-              />
-            </div>
-            <div className="col-md-2">
-              <label className="form-label small fw-bold">Precio</label>
-              <input
-                name="precio"
-                type="number"
-                min="1"
-                className="form-control"
-                value={form.precio}
-                onChange={handleChange}
-                required
-              />
-            </div>
-            <div className="col-md-2">
-              <label className="form-label small fw-bold">Unidad</label>
-              <input
-                name="unidad"
-                className="form-control"
-                value={form.unidad}
-                onChange={handleChange}
-              />
-            </div>
-            <div className="col-md-2">
-              <label className="form-label small fw-bold">Categoría</label>
-              <select
-                name="categoriaId"
-                className="form-select"
-                value={form.categoriaId}
-                onChange={handleChange}
-              >
-                {categorias.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.nombre}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="col-md-2">
-              <label className="form-label small fw-bold">Stock</label>
-              <input
-                name="stock"
-                type="number"
-                min="0"
-                className="form-control"
-                value={form.stock}
-                onChange={handleChange}
-                required
-              />
-            </div>
-            <div className="col-md-2">
-              <label className="form-label small fw-bold">Stock crítico</label>
-              <input
-                name="stockCritico"
-                type="number"
-                min="0"
-                className="form-control"
-                value={form.stockCritico}
-                onChange={handleChange}
-                required
-              />
-            </div>
-            <div className="col-md-4">
-              <label className="form-label small fw-bold">Descripción</label>
-              <input
-                name="descripcion"
-                className="form-control"
-                placeholder="Descripción breve"
-                value={form.descripcion}
-                onChange={handleChange}
-              />
-            </div>
-            <div className="col-md-4">
-              <label className="form-label small fw-bold">Imagen URL</label>
-              <input
-                name="imagenUrl"
-                className="form-control"
-                value={form.imagenUrl}
-                onChange={handleChange}
-              />
-            </div>
-            <div className="col-12 d-flex gap-2">
-              <button type="submit" className="btn btn-success">
-                {editandoId ? 'Guardar cambios' : 'Crear producto'}
-              </button>
-              {editandoId && (
-                <button
-                  type="button"
-                  className="btn btn-outline-secondary"
-                  onClick={() => {
-                    setEditandoId(null);
-                    setForm(FORM_INICIAL);
-                  }}
+      {esAdmin && (
+        <div className="card shadow-sm border-0 mb-4">
+          <div className="card-body">
+            <form onSubmit={handleSubmit} className="row g-3">
+              <div className="col-md-2">
+                <label className="form-label small fw-bold">Código</label>
+                <input
+                  name="codigo"
+                  className="form-control"
+                  placeholder="FR010"
+                  value={form.codigo}
+                  onChange={handleChange}
+                  required
+                />
+              </div>
+              <div className="col-md-4">
+                <label className="form-label small fw-bold">Nombre</label>
+                <input
+                  name="nombre"
+                  className="form-control"
+                  placeholder="Nombre del producto"
+                  value={form.nombre}
+                  onChange={handleChange}
+                  required
+                />
+              </div>
+              <div className="col-md-2">
+                <label className="form-label small fw-bold">Precio</label>
+                <input
+                  name="precio"
+                  type="number"
+                  min="1"
+                  className="form-control"
+                  value={form.precio}
+                  onChange={handleChange}
+                  required
+                />
+              </div>
+              <div className="col-md-2">
+                <label className="form-label small fw-bold">Unidad</label>
+                <input
+                  name="unidad"
+                  className="form-control"
+                  value={form.unidad}
+                  onChange={handleChange}
+                />
+              </div>
+              <div className="col-md-2">
+                <label className="form-label small fw-bold">Categoría</label>
+                <select
+                  name="categoriaId"
+                  className="form-select"
+                  value={form.categoriaId}
+                  onChange={handleChange}
                 >
-                  Cancelar
+                  {categorias.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.nombre}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="col-md-2">
+                <label className="form-label small fw-bold">Stock</label>
+                <input
+                  name="stock"
+                  type="number"
+                  min="0"
+                  className="form-control"
+                  value={form.stock}
+                  onChange={handleChange}
+                  required
+                />
+              </div>
+              <div className="col-md-2">
+                <label className="form-label small fw-bold">Stock crítico</label>
+                <input
+                  name="stockCritico"
+                  type="number"
+                  min="0"
+                  className="form-control"
+                  value={form.stockCritico}
+                  onChange={handleChange}
+                  required
+                />
+              </div>
+              <div className="col-md-4">
+                <label className="form-label small fw-bold">Descripción</label>
+                <input
+                  name="descripcion"
+                  className="form-control"
+                  placeholder="Descripción breve"
+                  value={form.descripcion}
+                  onChange={handleChange}
+                />
+              </div>
+              <div className="col-md-4">
+                <label className="form-label small fw-bold">Imagen URL</label>
+                <input
+                  name="imagenUrl"
+                  className="form-control"
+                  value={form.imagenUrl}
+                  onChange={handleChange}
+                />
+              </div>
+              <div className="col-12 d-flex gap-2">
+                <button type="submit" className="btn btn-success">
+                  {editandoId ? 'Guardar cambios' : 'Crear producto'}
                 </button>
-              )}
-            </div>
-          </form>
+                {editandoId && (
+                  <button
+                    type="button"
+                    className="btn btn-outline-secondary"
+                    onClick={() => {
+                      setEditandoId(null);
+                      setForm(FORM_INICIAL);
+                    }}
+                  >
+                    Cancelar
+                  </button>
+                )}
+              </div>
+            </form>
+          </div>
         </div>
-      </div>
+      )}
 
       <div className="table-responsive">
         <table className="table table-hover align-middle">
@@ -274,7 +280,10 @@ export default function AdminProductos() {
                 </td>
                 <td>
                   <div className="d-flex gap-2">
-                    {p.id != null && typeof p.id === 'number' && (
+                    <button type="button" className="btn btn-sm btn-outline-success" onClick={() => setDetalle(p)}>
+                      Ver detalle
+                    </button>
+                    {esAdmin && p.id != null && typeof p.id === 'number' && (
                       <button
                         type="button"
                         className="btn btn-sm btn-outline-primary"
@@ -283,7 +292,7 @@ export default function AdminProductos() {
                         Editar
                       </button>
                     )}
-                    {p.id != null && typeof p.id === 'number' && (
+                    {esAdmin && p.id != null && typeof p.id === 'number' && (
                       <button
                         type="button"
                         className="btn btn-sm btn-outline-danger"
@@ -299,6 +308,20 @@ export default function AdminProductos() {
           </tbody>
         </table>
       </div>
+
+      <Modal abierto={!!detalle} titulo="Detalle del producto" onCerrar={() => setDetalle(null)} grande={false}>
+        {detalle && (
+          <div>
+            {detalle.imagen && <img src={detalle.imagen} alt={detalle.nombre} className="img-fluid rounded mb-3" />}
+            <p className="mb-1"><strong>Código:</strong> {detalle.codigo || detalle.id}</p>
+            <p className="mb-1"><strong>Nombre:</strong> {detalle.nombre}</p>
+            <p className="mb-1"><strong>Categoría:</strong> {detalle.categoriaNombre}</p>
+            <p className="mb-1"><strong>Precio:</strong> {formatoCLP(detalle.precio)}{detalle.unidad ? ` / ${detalle.unidad}` : ''}</p>
+            <p className="mb-1"><strong>Stock:</strong> {detalle.stock} (crítico: {detalle.stockCritico})</p>
+            <p className="mb-0"><strong>Descripción:</strong> {detalle.descripcion || 'Sin descripción'}</p>
+          </div>
+        )}
+      </Modal>
     </div>
   );
 }
