@@ -1,25 +1,32 @@
+import { ESTADOS } from '../api/boletasApi';
 import { formatoCLP } from '../utils/validaciones.js';
 
+// Muestra una boleta completa: cabecera + líneas de detalle.
 export default function DetalleBoleta({ boleta }) {
   if (!boleta) return null;
-
   return (
     <div>
-      <p><strong>N°:</strong> {boleta.id}</p>
-      <p><strong>Cliente:</strong> {boleta.usuarioNombre}</p>
-      <p><strong>Fecha:</strong> {new Date(boleta.fecha).toLocaleString('es-CL')}</p>
-      <p><strong>Total:</strong> {formatoCLP(boleta.total)}</p>
-      <p><strong>Estado:</strong> {boleta.estado}</p>
-      {boleta.items && boleta.items.length > 0 && (
-        <ul className="list-group mt-3">
-          {boleta.items.map((item, idx) => (
-            <li key={idx} className="list-group-item d-flex justify-content-between">
-              <span>{item.nombre} x {item.cantidad}</span>
-              <span>{formatoCLP(item.precioUnitario * item.cantidad)}</span>
-            </li>
+      <p className="mb-1"><strong>Boleta N°:</strong> {boleta.id}</p>
+      <p className="mb-1"><strong>Cliente:</strong> {boleta.usuarioNombre}</p>
+      <p className="mb-1"><strong>Fecha:</strong> {new Date(boleta.fecha).toLocaleString('es-CL')}</p>
+      <p className="mb-3"><strong>Estado:</strong> {ESTADOS[boleta.estado] ?? boleta.estado}</p>
+      <table className="table table-sm align-middle">
+        <thead className="table-light">
+          <tr><th>Código</th><th>Producto</th><th>Cantidad</th><th>Precio unitario</th><th>Subtotal</th></tr>
+        </thead>
+        <tbody>
+          {(boleta.detalles ?? []).map((d) => (
+            <tr key={d.productoId}>
+              <td>{d.codigoProducto}</td>
+              <td>{d.nombreProducto}</td>
+              <td>{d.cantidad}</td>
+              <td>{formatoCLP(d.precioUnitario)}</td>
+              <td>{formatoCLP(d.subtotal)}</td>
+            </tr>
           ))}
-        </ul>
-      )}
+        </tbody>
+      </table>
+      <p className="text-end fs-5 fw-bold">Total: {formatoCLP(boleta.total)}</p>
     </div>
   );
 }
