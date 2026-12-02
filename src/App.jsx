@@ -31,12 +31,12 @@ export default function App() {
         <Route path="/registro" element={<Registro />} />
         <Route path="/no-autorizado" element={<NoAutorizado />} />
 
-        <Route path="/admin" element={<ProtectedRoute rolesPermitidos={SOLO_ADMIN}><AdminHome /></ProtectedRoute>} />
-        <Route path="/admin/usuarios" element={<ProtectedRoute rolesPermitidos={SOLO_ADMIN}><AdminUsuarios /></ProtectedRoute>} />
-        <Route path="/admin/mensajes" element={<ProtectedRoute rolesPermitidos={SOLO_ADMIN}><Mensajes /></ProtectedRoute>} />
-        <Route path="/admin/productos" element={<ProtectedRoute rolesPermitidos={ADMIN_Y_VENDEDOR}><AdminProductos /></ProtectedRoute>} />
-        <Route path="/admin/ordenes" element={<ProtectedRoute rolesPermitidos={ADMIN_Y_VENDEDOR}><AdminOrdenes /></ProtectedRoute>} />
-        <Route path="/mis-boletas" element={<ProtectedRoute rolesPermitidos={SOLO_CLIENTE}><MisBoletas /></ProtectedRoute>} />
+        <Route path="/admin" element={<ProtectedRoute roles={SOLO_ADMIN}><AdminHome /></ProtectedRoute>} />
+        <Route path="/admin/usuarios" element={<ProtectedRoute roles={SOLO_ADMIN}><AdminUsuarios /></ProtectedRoute>} />
+        <Route path="/admin/mensajes" element={<ProtectedRoute roles={SOLO_ADMIN}><Mensajes /></ProtectedRoute>} />
+        <Route path="/admin/productos" element={<ProtectedRoute roles={ADMIN_Y_VENDEDOR}><AdminProductos /></ProtectedRoute>} />
+        <Route path="/admin/ordenes" element={<ProtectedRoute roles={ADMIN_Y_VENDEDOR}><AdminOrdenes /></ProtectedRoute>} />
+        <Route path="/mis-boletas" element={<ProtectedRoute roles={SOLO_CLIENTE}><MisBoletas /></ProtectedRoute>} />
 
         <Route path="*" element={<div className="container py-5"><h2>Página no encontrada</h2></div>} />
       </Route>
